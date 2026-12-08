@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Olympus Trip 35 look-alike - 3D viewer (v4 rev2, colour switcher)</title>
+<style>
+  html,body{margin:0;height:100%;background:#1d2024;color:#e8e8e8;font:14px/1.4 system-ui,Segoe UI,sans-serif;overflow:hidden}
+  #c{display:block;width:100%;height:100%;touch-action:none}
+  #top{position:fixed;left:14px;top:12px;pointer-events:none}
+  #top b{font-size:16px}
+  #top span{opacity:.7;display:block;font-size:12px}
+  #bar{position:fixed;left:0;right:0;bottom:12px;display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:0 8px}
+  button{background:#2f343b;color:#e8e8e8;border:1px solid #4a515a;border-radius:6px;padding:7px 12px;font:inherit;cursor:pointer}
+  button:hover{background:#3b424b} button.on{background:#5a6572}
+  #cols{position:fixed;left:0;right:0;bottom:56px;display:flex;gap:10px;justify-content:center;align-items:center;flex-wrap:wrap;padding:0 8px}
+  #cols .lbl{font-size:12px;opacity:.7;margin-right:2px}
+  .sw{width:30px;height:30px;border-radius:50%;border:2px solid #4a515a;padding:0;cursor:pointer}
+  .sw:hover{border-color:#aab4c0} .sw.on{border-color:#fff;box-shadow:0 0 0 2px #1d2024,0 0 0 4px #fff}
+  #cname{font-size:13px;min-width:90px}
+  #msg{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font-size:16px;pointer-events:none}
+  #note{position:fixed;right:14px;top:12px;max-width:260px;text-align:right;font-size:11px;opacity:.6}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="top"><b>Olympus Trip 35 look-alike (reference study)</b><span>Exterior v4 rev2 · drag to rotate · scroll or pinch to zoom · right-drag or two fingers to pan</span></div>
+<div id="note">Otter Hands reference model, not the real camera. Depth (~44 mm) is an ESTIMATE.</div>
+<div id="msg">Loading model…</div>
+<div id="cols"><span class="lbl">Leather band</span><span id="sws" style="display:contents"></span><span id="cname"></span></div>
+<div id="bar">
+  <button data-v="front">Front</button><button data-v="back">Back</button><button data-v="left">Left</button>
+  <button data-v="right">Right</button><button data-v="top">Top</button><button data-v="bottom">Bottom</button>
+  <button data-v="three">3/4</button><button id="spin">Auto-spin</button><button id="wire">Wireframe</button>
+</div>
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {GLTFLoader} from './lib/GLTFLoader.js';
+import {OrbitControls} from './lib/OrbitControls.js';
+
+const canvas=document.getElementById('c');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x1d2024);
+const cam=new THREE.PerspectiveCamera(30,1,1,2000);
+
+// simple studio lighting + generated reflection environment so chrome looks like metal
+const pm=new THREE.PMREMGenerator(renderer);
+const env=new THREE.Scene();
+env.background=new THREE.Color(0x303640);
+const panel=(c,i,p,s)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(s[0],s[1]),new THREE.MeshBasicMaterial({color:new THREE.Color(c).multiplyScalar(i),side:2}));m.position.set(...p);m.lookAt(0,0,0);env.add(m)};
+panel(0xffffff,6,[0,10,6],[12,4]); panel(0xffffff,3,[-8,2,2],[3,8]); panel(0xffffff,3,[8,2,2],[3,8]); panel(0xaab4c0,1.5,[0,-6,0],[14,14]); panel(0xffffff,1.5,[0,3,-9],[14,6]);
+scene.environment=pm.fromScene(env,0.03).texture;
+scene.add(new THREE.HemisphereLight(0xffffff,0x444444,0.5));
+const key=new THREE.DirectionalLight(0xffffff,1.6); key.position.set(80,150,200); scene.add(key);
+
+const controls=new OrbitControls(cam,canvas);
+controls.enableDamping=true; controls.screenSpacePanning=true;
+let center=new THREE.Vector3(), dist=300, wire=false;
+const views={front:[0,0,1],back:[0,0,-1],left:[-1,0,0],right:[1,0,0],top:[0,1,0.001],bottom:[0,-1,0.001],three:[0.75,0.5,1]};
+function setView(name){
+  const d=new THREE.Vector3(...views[name]).normalize();
+  cam.position.copy(center).addScaledVector(d,dist); cam.up.set(0,1,0);
+  controls.target.copy(center); controls.update();
+}
+function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
+addEventListener('resize',resize); resize();
+
+new GLTFLoader().load('./trip35.glb',gltf=>{
+  const m=gltf.scene; scene.add(m);
+  const box=new THREE.Box3().setFromObject(m);
+  box.getCenter(center);
+  const size=box.getSize(new THREE.Vector3());
+  const r=Math.max(size.x/ (cam.aspect>1?1:cam.aspect),size.y)*0.5;
+  dist=Math.max(size.x*1.1/(2*Math.tan(THREE.MathUtils.degToRad(cam.fov/2))*Math.min(1,cam.aspect)), 200);
+  controls.minDistance=size.length()*0.15; controls.maxDistance=size.length()*6;
+  setView('three'); setColour(0);
+  document.getElementById('msg').remove();
+  window.__model=m; window.__size=size.toArray();
+},undefined,e=>{document.getElementById('msg').textContent='Could not load model: '+e.message});
+
+const LEATHER=['leatherette_band','leatherette_rear_upper','leather_texture_front','leather_texture_back'];
+const COLOURS=[['Black (original)',[40,40,42]],['Tan',[152,104,62]],['Burgundy',[110,28,40]],['Navy',[28,44,84]],['Forest green',[36,76,52]],['Grey',[120,122,126]],['Cream',[214,200,170]]];
+const sws=document.getElementById('sws'), cname=document.getElementById('cname');
+function setColour(i){
+  const [name,rgb]=COLOURS[i];
+  const c=new THREE.Color().setRGB(rgb[0]/255,rgb[1]/255,rgb[2]/255,THREE.SRGBColorSpace);
+  window.__model?.traverse(o=>{if(o.isMesh&&LEATHER.includes(o.name)){(Array.isArray(o.material)?o.material:[o.material]).forEach(x=>x.color.copy(c))}});
+  [...sws.children].forEach((b,j)=>b.classList.toggle('on',j===i)); cname.textContent=name; window.__colour=i;
+}
+COLOURS.forEach(([n,r],i)=>{const b=document.createElement('button');b.className='sw';b.title=n;b.setAttribute('aria-label',n);b.style.background=`rgb(${r})`;b.onclick=()=>setColour(i);sws.appendChild(b)});
+window.__setColour=setColour;
+document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>setView(b.dataset.v));
+const spin=document.getElementById('spin');
+spin.onclick=()=>{controls.autoRotate=!controls.autoRotate;controls.autoRotateSpeed=2;spin.classList.toggle('on',controls.autoRotate)};
+document.getElementById('wire').onclick=e=>{wire=!wire;e.target.classList.toggle('on',wire);
+  window.__model?.traverse(o=>{if(o.isMesh)(Array.isArray(o.material)?o.material:[o.material]).forEach(x=>x.wireframe=wire)})};
+renderer.setAnimationLoop(()=>{controls.update();renderer.render(scene,cam)});
+</script>
+</body>
+</html>
