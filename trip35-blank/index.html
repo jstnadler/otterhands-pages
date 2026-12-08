@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Olympus Trip 35 BLANK v1 - 3D viewer (colour pickers)</title>
+<title>Olympus Trip 35 BLANK v2 - 3D viewer (colour pickers)</title>
 <style>
   html,body{margin:0;height:100%;background:#1d2024;color:#e8e8e8;font:14px/1.4 system-ui,Segoe UI,sans-serif;overflow:hidden}
   #c{display:block;width:100%;height:100%;touch-action:none}
@@ -33,8 +33,8 @@
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="top"><b>Olympus Trip 35 look-alike (reference study)</b><span>Blank v1 (no flash shoe, no rewind knob) · drag to rotate · scroll or pinch to zoom · right-drag or two fingers to pan</span></div>
-<div id="note">Otter Hands blank for the next design, not the real camera. Based on reference v4 rev5 with the flash shoe and rewind knob removed and a rounder plan outline (from the top and bottom photos). Depth (~58 mm) is an ESTIMATE from photos.</div>
+<div id="top"><b>Olympus Trip 35 look-alike (reference study)</b><span>Blank v2 (no flash shoe, rewind knob or rear thumb wheel) · drag to rotate · scroll or pinch to zoom · right-drag or two fingers to pan</span></div>
+<div id="note">Otter Hands blank for the next design, not the real camera. Based on reference v4 rev5 with the flash shoe, rewind knob and rear thumb wheel removed and a rounder plan outline (from the top and bottom photos). Depth (~58 mm) is an ESTIMATE from photos.</div>
 <div id="msg">Loading model…</div>
 <div id="cols"></div>
 <div id="bar">
@@ -98,7 +98,7 @@ const GROUPS={
     presets:[['Black (original)',[40,40,42]],['Tan',[152,104,62]],['Burgundy',[110,28,40]],['Navy',[28,44,84]],['Forest green',[36,76,52]],['Grey',[120,122,126]],['Cream',[214,200,170]]]},
   ltrim:{label:'Leather trim',parts:['black_trim_rings','door_hinge_catch_strips','door_catch_block']},
   body:{label:'Body',parts:['top_plate_cap','front_apron','bottom_plate','bottom_end_latch_tab','top_left_window_bezel']},
-  trim:{label:'Trim',parts:['top_left_button','front_round_fitting','rear_thumb_wheel','strap_eyelets','bottom_tripod_socket','bottom_rewind_plate','bottom_screws']}
+  trim:{label:'Trim',parts:['top_left_button','front_round_fitting','strap_eyelets','bottom_tripod_socket','bottom_rewind_plate','bottom_screws']}
 };
 const orig={}; // mesh name -> original linear colour, saved once at load
 function meshesOf(g){const out=[];window.__model?.traverse(o=>{if(o.isMesh&&GROUPS[g].parts.includes(o.name))out.push(o)});return out}
