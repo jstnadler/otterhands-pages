@@ -103,7 +103,7 @@ const GROUPS={
 const orig={}; // mesh name -> original linear colour, saved once at load
 function meshesOf(g){const out=[];window.__model?.traverse(o=>{if(o.isMesh&&GROUPS[g].parts.includes(o.name))out.push(o)});return out}
 function saveOriginals(){for(const g in GROUPS){const ms=meshesOf(g);
-  ms.forEach(o=>{const m=Array.isArray(o.material)?o.material[0]:o.material;orig[o.name]=m.color.clone()});
+  ms.forEach(o=>{const m=Array.isArray(o.material)?o.material[0]:o.material;orig[o.name]=m.color.clone(); orig[o.name+'#pbr']=[m.metalness,m.roughness]});
   const lead=ms.reduce((a,o)=>orig[o.name].r>a.r?orig[o.name]:a,orig[ms[0].name]); GROUPS[g].ref=lead; // lightest part = reference shade
   GROUPS[g].defHex=GROUPS[g].presets?('#'+GROUPS[g].presets[0][1].map(v=>v.toString(16).padStart(2,'0')).join('')):'#'+lead.getHexString(THREE.SRGBColorSpace)}}
 // Apply a colour to a group. Body/Trim keep each part's original shade relative to the lightest one,
@@ -115,7 +115,11 @@ function applyGroup(g,hexStr){
     const mats=Array.isArray(o.material)?o.material:[o.material];
     mats.forEach(x=>{
       if(g==='leather'){x.color.copy(target)}
-      else{const k=Math.max(orig[o.name].r,1e-4)/Math.max(gr.ref.r,1e-4);x.color.setRGB(Math.min(1,target.r*k),Math.min(1,target.g*k),Math.min(1,target.b*k))}
+      else{
+        // Pure metal has no body colour of its own: it only mirrors the dark studio, so white came out grey.
+        // Original silver stays metal; any other colour is treated as a painted finish (low metalness).
+        const isDef=hexStr.toLowerCase()===gr.defHex.toLowerCase(), p0=orig[o.name+'#pbr'];
+        x.metalness=isDef?p0[0]:0.05; x.roughness=isDef?p0[1]:0.38; x.envMapIntensity=isDef?1:0.7;const k=Math.max(orig[o.name].r,1e-4)/Math.max(gr.ref.r,1e-4);x.color.setRGB(Math.min(1,target.r*k),Math.min(1,target.g*k),Math.min(1,target.b*k))}
     });
   });
 }
