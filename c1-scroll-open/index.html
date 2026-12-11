@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Open it up | Otter Hands C1 (draft preview)</title>
+<style>
+  :root { --ink:#2a2420; --soft:#7a6f66; --bg:#f3eee6; --accent:#d9822b; }
+  * { box-sizing: border-box; }
+  html, body { margin:0; background:var(--bg); color:var(--ink); font-family: Georgia, "Times New Roman", serif; }
+  #track { height: 700vh; position: relative; }
+  #stage { position: sticky; top:0; height:100vh; height:100dvh; width:100%; overflow:hidden; }
+  canvas { position:absolute; inset:0; width:100%; height:100%; display:block; }
+  .brand { position:absolute; left:24px; top:20px; font-size:15px; letter-spacing:.14em; text-transform:uppercase; color:var(--soft); z-index:3; }
+  .draft { position:absolute; right:24px; top:20px; font:12px/1.2 system-ui, sans-serif; color:var(--soft); z-index:3; }
+  .hero { position:absolute; left:0; right:0; top:7vh; text-align:center; z-index:2; pointer-events:none; transition:opacity .3s; padding:0 20px; }
+  .hero h1 { font-size:clamp(36px,6vw,68px); margin:0; font-weight:400; letter-spacing:-.01em; }
+  .hero p { font:15px system-ui, sans-serif; color:var(--soft); margin:14px 0 0; }
+  .cue { position:absolute; left:0; right:0; bottom:28px; text-align:center; font:13px system-ui, sans-serif; color:var(--soft); z-index:2; transition:opacity .3s; }
+  .cue span { display:inline-block; animation: bob 1.6s ease-in-out infinite; }
+  @keyframes bob { 50% { transform: translateY(6px); } }
+  .card { background:rgba(243,238,230,.82); backdrop-filter: blur(6px); padding:16px 20px; border-radius:14px; position:absolute; left:clamp(16px,5vw,64px); bottom:clamp(40px,10vh,110px); max-width:min(360px, 80vw); z-index:3; opacity:0; transform: translateY(12px); transition: opacity .35s, transform .35s; pointer-events:none; }
+  .card.on { opacity:1; transform:none; }
+  .card .n { font:12px system-ui, sans-serif; color:var(--accent); letter-spacing:.12em; text-transform:uppercase; }
+  .card h2 { font-size:clamp(28px,5vw,46px); font-weight:400; margin:6px 0 8px; }
+  .card p { font:16px/1.45 system-ui, sans-serif; color:var(--soft); margin:0; }
+  .bar { position:absolute; left:0; bottom:0; height:3px; background:var(--accent); width:0; z-index:4; }
+  #msg { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font:14px system-ui, sans-serif; color:var(--soft); z-index:5; background:var(--bg); transition:opacity .5s; text-align:center; padding:20px; }
+</style>
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
+</head>
+<body>
+<div id="track">
+  <div id="stage">
+    <div class="brand">Otter Hands</div>
+    <div class="draft">C1 · draft preview</div>
+    <div class="hero" id="hero"><h1>Open it up.</h1><p>Scroll to see what is inside.</p></div>
+    <div class="card" id="card"><div class="n" id="cn"></div><h2 id="ch"></h2><p id="cp"></p></div>
+    <div class="cue" id="cue"><span>Scroll &darr;</span></div>
+    <div class="bar" id="bar"></div>
+    <div id="msg">Loading the camera&hellip;</div>
+  </div>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from './lib/GLTFLoader.js';
+import { RoomEnvironment } from './lib/RoomEnvironment.js';
+
+const stage = document.getElementById('stage');
+const renderer = new THREE.WebGLRenderer({ antialias:true, alpha:true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+stage.insertBefore(renderer.domElement, stage.firstChild);
+const scene = new THREE.Scene();
+const pm = new THREE.PMREMGenerator(renderer);
+scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture;
+const key = new THREE.DirectionalLight(0xffffff, 1.4); key.position.set(120, 200, 160); scene.add(key);
+const camera = new THREE.PerspectiveCamera(32, 1, 5, 2000);
+
+const ease = t => t<0 ? 0 : t>1 ? 1 : t*t*(3-2*t);
+const seg = (p, a, b) => ease((p-a)/(b-a));
+const V = (x,y,z) => new THREE.Vector3(x,y,z);
+
+let parts, root, pivot, ghostMats = [], meshByNode = {};
+let stageBoxes = [];
+const CENTER = V(0, 34, 18);
+
+function resize() {
+  const w = stage.clientWidth, h = stage.clientHeight;
+  renderer.setSize(w, h, false); camera.aspect = w/h; camera.updateProjectionMatrix();
+}
+addEventListener('resize', resize); resize();
+
+const [parts_, gltf] = await Promise.all([
+  fetch('./parts.json').then(r => r.json()),
+  new Promise((res, rej) => new GLTFLoader().load('./c1.glb', res, undefined, rej))
+]).catch(e => { document.getElementById('msg').textContent = 'The 3D file could not be loaded (' + (e.message || e) + ').'; throw e; });
+parts = parts_;
+root = gltf.scene; scene.add(root);
+const top = root.children[0]; top.rotation.set(0,0,0); top.scale.set(1,1,1); // work in the CAD frame (mm, Y up, lens toward +Z)
+pivot = new THREE.Group(); pivot.position.set(...parts.pivot); scene.add(pivot);
+root.updateMatrixWorld(true);
+const byName = {}; root.traverse(o => { byName[o.name] = o; });
+parts.moving.forEach(n => { if (byName[n]) pivot.attach(byName[n]); });
+
+// per-mesh materials so parts can fade and glow on their own
+const allMeshes = [];
+root.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.transparent = true; o._base = { opacity: o.material.opacity ?? 1, emissive: o.material.emissive ? o.material.emissive.clone() : null }; allMeshes.push(o); } });
+const nodeMeshes = n => { const out=[]; const o = byName[n]; if (o) o.traverse(c => { if (c.isMesh) out.push(c); }); return out; };
+const ghostMeshes = parts.ghost.flatMap(nodeMeshes);
+const stageMeshes = parts.stages.map(s => s.nodes.flatMap(nodeMeshes));
+pivot.rotation.y = Math.PI / 2; scene.updateMatrixWorld(true); // centres measured with the door open
+const stageCenters = stageMeshes.map(ms => { const b = new THREE.Box3(); ms.forEach(m => b.expandByObject(m)); return b.getCenter(new THREE.Vector3()); });
+pivot.rotation.y = 0; scene.updateMatrixWorld(true);
+document.getElementById('msg').style.opacity = 0; setTimeout(() => document.getElementById('msg').remove(), 600);
+
+const hero = document.getElementById('hero'), cue = document.getElementById('cue'), card = document.getElementById('card');
+const cn = document.getElementById('cn'), ch = document.getElementById('ch'), cp = document.getElementById('cp'), bar = document.getElementById('bar');
+const track = document.getElementById('track');
+
+// scroll plan (0..1): hero 0-0.08 | door swings 0.08-0.36 | parts tour 0.40-0.96
+const N = parts.stages.length;
+let smooth = 0, shown = -2;
+const camA = { pos: V(165, 100, 195), tgt: V(0, 44, 18) };      // front three-quarter
+const camB = { pos: V(95, 70, -170), tgt: V(0, 34, 0) };        // behind, looking into the open back
+const tmp = new THREE.Vector3(), tgt = new THREE.Vector3(), pos = new THREE.Vector3();
+
+function frame(t) {
+  const max = track.offsetHeight - innerHeight;
+  const p = max > 0 ? Math.min(Math.max(scrollY / max, 0), 1) : 0;
+  smooth += (p - smooth) * 0.12;
+  const s = smooth;
+
+  const open = seg(s, 0.08, 0.36);
+  pivot.rotation.y = open * Math.PI / 2;
+  // camera swing from the front to behind the camera, then drift toward the part in focus
+  const swing = seg(s, 0.06, 0.38);
+  pos.lerpVectors(camA.pos, camB.pos, swing); tgt.lerpVectors(camA.tgt, camB.tgt, swing);
+  const tour = (s - 0.40) / 0.56;
+  const idx = tour < 0 ? -1 : Math.min(N - 1, Math.floor(tour * N));
+  if (idx >= 0) {
+    const c = stageCenters[idx];
+    const k = ease((tour * N) - idx < 0.25 ? ((tour * N) - idx) / 0.25 : 1);
+    const prev = stageCenters[Math.max(0, idx - 1)];
+    const base = idx === 0 ? camB.tgt : prev;
+    const focus = tmp.copy(base).lerp(c, idx === 0 ? ease(seg(s, 0.40, 0.40 + 0.56 / N * 0.25)) : k);
+    tgt.lerp(focus, 0.85);
+    pos.lerp(V(focus.x + 75, focus.y + 45, focus.z - 150), 0.7);
+  }
+  camera.position.copy(pos); camera.lookAt(tgt);
+  // narrow screens: pull back so the whole camera fits
+  const asp = camera.aspect; if (asp < 1) camera.position.sub(tgt).multiplyScalar(1 + (1 - asp) * 1.8).add(tgt);
+
+  // body halves fade as the door opens
+  const ga = 1 - 0.78 * open;
+  ghostMeshes.forEach(m => { m.material.opacity = ga; m.material.depthWrite = ga > 0.95; });
+
+  // highlight the part in focus, dim the rest of the electronics slightly
+  allMeshes.forEach(m => { if (m.material.emissive) m.material.emissive.copy(m._base.emissive); });
+  if (idx >= 0) stageMeshes[idx].forEach(m => { if (m.material.emissive) { m.material.emissive.setRGB(0.55, 0.22, 0.02); } });
+
+  // text
+  hero.style.opacity = String(1 - seg(s, 0.0, 0.07));
+  cue.style.opacity = String(1 - seg(s, 0.0, 0.05));
+  if (idx !== shown) {
+    shown = idx;
+    card.classList.remove('on');
+    if (idx >= 0) setTimeout(() => { if (shown === idx) { cn.textContent = String(idx + 1).padStart(2, '0') + ' / ' + String(N).padStart(2, '0'); ch.textContent = parts.stages[idx].label; cp.textContent = parts.stages[idx].line; card.classList.add('on'); } }, 180);
+  }
+  bar.style.width = (p * 100) + '%';
+  renderer.render(scene, camera);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+window.__c1 = { setScroll: f => scrollTo(0, f * (track.offsetHeight - innerHeight)), dbg: () => ({ meshes: allMeshes.length, pos: camera.position.toArray(), calls: renderer.info.render.calls, tris: renderer.info.render.triangles, op: allMeshes.slice(0,3).map(m=>m.material.opacity), vis: allMeshes.slice(0,3).map(m=>m.visible), rootPos: root.position.toArray(), box: new THREE.Box3().setFromObject(root).min.toArray().concat(new THREE.Box3().setFromObject(root).max.toArray()) }) };
+</script>
+</body>
+</html>

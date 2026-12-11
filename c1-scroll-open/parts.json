@@ -1,0 +1,202 @@
+{
+ "moving": [
+  "BTN_back_down_cap",
+  "BTN_back_down_ring",
+  "BTN_back_down_stem",
+  "BTN_back_down_switch",
+  "BTN_back_up_cap",
+  "BTN_back_up_ring",
+  "BTN_back_up_stem",
+  "BTN_back_up_switch",
+  "CableClipDoor",
+  "Door",
+  "M3B_strap_head",
+  "M3B_strap_shank",
+  "M3I_strap_insert",
+  "ScreenStrap",
+  "Seal_DoorRing",
+  "WS2_battery_conn",
+  "WS2_btn_BOOT",
+  "WS2_btn_RST",
+  "WS2_camera_fpc_conn",
+  "WS2_esp32_chip",
+  "WS2_flash_chip",
+  "WS2_glass",
+  "WS2_header_L",
+  "WS2_header_R",
+  "WS2_imu_chip",
+  "WS2_lcd_backlight",
+  "WS2_pcb",
+  "WS2_picture_area",
+  "WS2_pin_L01",
+  "WS2_pin_L02",
+  "WS2_pin_L03",
+  "WS2_pin_L04",
+  "WS2_pin_L05",
+  "WS2_pin_L06",
+  "WS2_pin_L07",
+  "WS2_pin_L08",
+  "WS2_pin_L09",
+  "WS2_pin_L10",
+  "WS2_pin_L11",
+  "WS2_pin_L12",
+  "WS2_pin_L13",
+  "WS2_pin_L14",
+  "WS2_pin_R01",
+  "WS2_pin_R02",
+  "WS2_pin_R03",
+  "WS2_pin_R04",
+  "WS2_pin_R05",
+  "WS2_pin_R06",
+  "WS2_pin_R07",
+  "WS2_pin_R08",
+  "WS2_pin_R09",
+  "WS2_pin_R10",
+  "WS2_pin_R11",
+  "WS2_pin_R12",
+  "WS2_pin_R13",
+  "WS2_pin_R14",
+  "WS2_standoff_1",
+  "WS2_standoff_2",
+  "WS2_standoff_3",
+  "WS2_standoff_4",
+  "WS2_tf_slot",
+  "WS2_usb_c"
+ ],
+ "ghost": [
+  "CableClipBody",
+  "BackHalf",
+  "EyepieceFrame",
+  "BodyFront"
+ ],
+ "stages": [
+  {
+   "label": "Screen",
+   "line": "Sits behind the glass on the back door.",
+   "groups": [
+    "screen_module"
+   ],
+   "nodes": [
+    "WS2_imu_chip",
+    "WS2_flash_chip",
+    "WS2_esp32_chip",
+    "WS2_tf_slot",
+    "WS2_camera_fpc_conn",
+    "WS2_battery_conn",
+    "WS2_btn_BOOT",
+    "WS2_btn_RST",
+    "WS2_usb_c",
+    "WS2_pin_R14",
+    "WS2_pin_R13",
+    "WS2_pin_R12",
+    "WS2_pin_R11",
+    "WS2_pin_R10",
+    "WS2_pin_R09",
+    "WS2_pin_R08",
+    "WS2_pin_R07",
+    "WS2_pin_R06",
+    "WS2_pin_R05",
+    "WS2_pin_R04",
+    "WS2_pin_R03",
+    "WS2_pin_R02",
+    "WS2_pin_R01",
+    "WS2_header_R",
+    "WS2_pin_L14",
+    "WS2_pin_L13",
+    "WS2_pin_L12",
+    "WS2_pin_L11",
+    "WS2_pin_L10",
+    "WS2_pin_L09",
+    "WS2_pin_L08",
+    "WS2_pin_L07",
+    "WS2_pin_L06",
+    "WS2_pin_L05",
+    "WS2_pin_L04",
+    "WS2_pin_L03",
+    "WS2_pin_L02",
+    "WS2_pin_L01",
+    "WS2_header_L",
+    "WS2_standoff_4",
+    "WS2_standoff_3",
+    "WS2_standoff_2",
+    "WS2_standoff_1",
+    "WS2_pcb",
+    "WS2_lcd_backlight",
+    "WS2_picture_area",
+    "WS2_glass"
+   ]
+  },
+  {
+   "label": "Camera",
+   "line": "Looks out through the lens at the front.",
+   "groups": [
+    "camera_module"
+   ],
+   "nodes": [
+    "OV_lens_tip",
+    "OV_lens_base",
+    "OV_block",
+    "REF_camera_ribbon_leg"
+   ]
+  },
+  {
+   "label": "Battery",
+   "line": "Powers the camera.",
+   "groups": [
+    "battery"
+   ],
+   "nodes": [
+    "BAT_cell"
+   ]
+  },
+  {
+   "label": "USB-C port",
+   "line": "The connector on the bottom edge.",
+   "groups": [
+    "usb_breakout"
+   ],
+   "nodes": [
+    "USBB_connector",
+    "USBB_board"
+   ]
+  },
+  {
+   "label": "Buttons",
+   "line": "One on top, two on the back.",
+   "groups": [
+    "btn_shutter",
+    "btn_back_up",
+    "btn_back_down"
+   ],
+   "nodes": [
+    "BTN_shutter_cap",
+    "BTN_shutter_ring",
+    "BTN_shutter_stem",
+    "BTN_shutter_switch",
+    "BTN_back_up_cap",
+    "BTN_back_up_ring",
+    "BTN_back_up_stem",
+    "BTN_back_up_switch",
+    "BTN_back_down_cap",
+    "BTN_back_down_ring",
+    "BTN_back_down_stem",
+    "BTN_back_down_switch"
+   ]
+  },
+  {
+   "label": "Hinge",
+   "line": "The back door swings on a single pin.",
+   "groups": [
+    "hinge_pin"
+   ],
+   "nodes": [
+    "HINGE_pin"
+   ]
+  }
+ ],
+ "pivot": [
+  -55.12,
+  0,
+  3.3
+ ]
+}
